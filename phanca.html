@@ -1,0 +1,1809 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Hiển Thị Lịch Phân Ca - Điện Máy Xanh</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-accent: #108AB1;
+            --success-color: #06D7A0;
+            --warning-color: #FFD167;
+            --danger-color: #F04770;
+            --secondary-accent: #F78C6A;
+            --info-color: #3b82f6;
+            --text-primary: #073A4B;
+            --text-on-dark: #FFFFFF;
+            --bg-main: #F4F7F9;
+            --border-main: #DDE3E7;
+            --shadow-light: rgba(255, 255, 255, 0.5);
+            --shadow-dark: rgba(0, 0, 0, 0.1);
+        }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-main); color: var(--text-primary); }
+        .section-card {
+            background-color: white; border-radius: 12px; padding: 1rem;
+            border: 1px solid var(--border-main);
+            box-shadow: -6px -6px 12px var(--shadow-light), 6px 6px 12px var(--shadow-dark);
+        }
+        .table-container { width: 100%; overflow-x: auto; border: 1px solid var(--border-main); border-radius: 8px; }
+        table { width: 100%; border-collapse: separate; border-spacing: 0; }
+        th, td { white-space: nowrap; padding: 0.1rem; text-align: center; height: 26px; border-left: 1px solid var(--border-main); border-bottom: 1px solid var(--border-main); font-size: 10px; }
+        th { background-image: linear-gradient(to bottom, rgba(255,255,255,0.1), rgba(0,0,0,0.05)); font-weight: 600; font-size: 10.5px; padding: 0.15rem; }
+        th:first-child, td:first-child { border-left: 0; }
+        tr:last-child td { border-bottom: 0; }
+        td > div, td > select { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; padding: 0; border: none; background: transparent; font-size: 10px; }
+        td > div { cursor: pointer; }
+        .editable-cell > div {
+             border-radius: 4px;
+             transition: background-color 0.2s;
+        }
+        .editable-cell:hover > div {
+            background-color: rgba(0,0,0,0.05);
+        }
+        .ca-sang { background-color: #e0f2fe; color: #0c4a6e; }
+        .ca-chieu { background-color: #fff7ed; color: #9a3412; }
+        .ca-nghi { background-color: #f9fafb; }
+        .task-gh1 { background-color: #dbeafe; color: #1e40af; font-weight: 500;}
+        .task-gh2 { background-color: #d1fae5; color: #065f46; font-weight: 500;}
+        .task-erp { background-color: #e9d5ff; color: #581c87; font-weight: 500;}
+        .off-day-bg { background-color: #fee2e2 !important; } /* Light red for off days */
+        .aux-sang { background-color: #f0f9ff !important; }
+        .aux-chieu { background-color: #fffbeb !important; }
+        .aux-gh1 select { background-color: #dbeafe !important; color: #1e40af; font-weight: 500; }
+        .aux-gh2 select { background-color: #d1fae5 !important; color: #065f46; font-weight: 500; }
+        .aux-erp select { background-color: #e9d5ff !important; color: #581c87; font-weight: 500; }
+        .header-sticky { position: sticky; top: 0; z-index: 10; background-color: #f8fafc; }
+        .col-sticky { position: sticky; left: 0; z-index: 5; background-color: #f8fafc; font-size: 10.5px; width: 125px; max-width: 125px; }
+        .day-separator { border-right: 2px solid #93c5fd !important; }
+        .weekend-header { background-color: #eef2ff !important; color: #312e81; }
+        .day-header { cursor: pointer; transition: background-color 0.2s; }
+        .day-header.active { background-color: var(--info-color) !important; color: white; }
+        .styled-button, label.styled-button {
+            font-weight: 600; padding: 0.75rem 1.5rem; border-radius: 8px; transition: all 0.2s ease;
+            cursor: pointer; color: var(--text-on-dark);
+            box-shadow: -3px -3px 7px var(--shadow-light), 3px 3px 5px var(--shadow-dark);
+            display: inline-block; text-align: center;
+        }
+        .styled-button:hover, label.styled-button:hover { transform: translateY(-2px); }
+        .styled-button:disabled { background-color: #9ca3af; cursor: not-allowed; transform: none; box-shadow: none; }
+        .compact-tool-btn {
+            width: 95px !important;
+            height: 28px !important;
+            padding: 0 !important;
+            font-size: 10px !important;
+            font-weight: 700 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            border-radius: 6px !important;
+            color: white !important;
+            cursor: pointer !important;
+            white-space: nowrap !important;
+            text-align: center !important;
+            transition: all 0.2s ease !important;
+            border: none !important;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
+        }
+        .compact-tool-btn:hover { transform: translateY(-1px); filter: brightness(1.05); box-shadow: 0 4px 6px rgba(0,0,0,0.15) !important; }
+        .compact-tool-btn:active { transform: translateY(0); }
+        .compact-tool-icon { width: 35px !important; }
+        #toast-message {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            padding: 12px 24px; border-radius: 8px; color: white; z-index: 100;
+            opacity: 0; transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out; pointer-events: none;
+        }
+        #toast-message.show { opacity: 1; transform: translateX(-50%) translateY(-20px); }
+        .hidden { display: none; }
+        .summary-card-3d {
+            background: #ffffff;
+            border-radius: 15px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            padding: 1.5rem;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .summary-card-3d:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .shift-count-row td, .shift-count-row th {
+            color: var(--primary-accent);
+            font-weight: 700;
+            background-color: #edfaff;
+            height: 32px;
+        }
+        .kpi-header { background-color: #f1f5f9 !important; color: #475569; }
+        .kpi-header-erp { background-color: #e9d5ff !important; color: #581c87; }
+        .kpi-header-gh1 { background-color: #dbeafe !important; color: #1e40af; }
+        .kpi-header-gh2 { background-color: #d1fae5 !important; color: #065f46; }
+        th.col-sticky { text-align: left; padding-left: 0.5rem; }
+        td.col-sticky > div { padding-left: 0.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; width: 100%; text-align: left; line-height: 24px; }
+        tr.aux-row > td.col-sticky { text-align: center; }
+        tr.aux-row > td.col-sticky > div { text-align: center; padding-left: 0; line-height: 24px; }
+        .inactive-row { background-color: #e5e7eb; text-decoration: line-through; color: #9ca3af; }
+    </style>
+</head>
+<body class="p-1 md:p-3">
+
+    <div class="w-full mx-auto space-y-4">
+        <!-- TIÊU ĐỀ -->
+        <div class="text-center section-card relative">
+            <a href="../index.html" class="print-hide absolute top-4 left-4 bg-slate-600 hover:bg-slate-700 text-white font-semibold py-1.5 px-3 rounded-lg transition-all transform hover:scale-105 shadow-md flex items-center text-xs md:text-sm">
+                🏠 Trang chủ
+            </a>
+            <h1 class="text-2xl md:text-4xl font-bold" style="color: var(--primary-accent);">HỆ THỐNG HIỂN THỊ LỊCH PHÂN CA</h1>
+            <p class="text-md text-gray-500">Tải file Excel để tự động điền vào các bảng báo cáo</p>
+        </div>
+
+        <!-- MỤC QUẢN LÝ DỮ LIỆU -->
+        <section class="section-card">
+            <h2 class="text-xl font-bold text-gray-800 mb-4 border-l-4 pl-3" style="border-color: var(--primary-accent);">1. Quản lý Dữ liệu Toàn bộ</h2>
+            <div class="flex flex-col md:flex-row items-center justify-center gap-4 bg-gray-50 p-6 border-2 border-dashed border-gray-300 rounded-lg">
+                 <label for="import-all-data-input" class="styled-button w-full md:w-auto" style="background-color: var(--info-color);">
+                    📥 Nhập Toàn Bộ Dữ Liệu (.json)
+                </label>
+                <input type="file" id="import-all-data-input" class="hidden" accept=".json">
+                 <button id="export-all-data-btn" class="styled-button w-full md:w-auto" style="background-color: var(--secondary-accent);">
+                    📤 Xuất Toàn Bộ Dữ Liệu (.json)
+                </button>
+            </div>
+            <p class="mt-4 text-sm text-center text-gray-500">Lưu và tải lại toàn bộ trạng thái của ứng dụng (lịch làm việc, nhiệm vụ, danh sách NV...).</p>
+        </section>
+
+        <!-- PHẦN NHẬP LỊCH GỐC -->
+        <section class="section-card">
+            <h2 class="text-xl font-bold text-gray-800 mb-4 border-l-4 pl-3" style="border-color: var(--success-color);">2. Nhập Lịch Gốc</h2>
+            <div class="flex flex-col items-center justify-center bg-gray-50 p-6 border-2 border-dashed border-gray-300 rounded-lg">
+                 <label for="excel-upload" class="styled-button" style="background-color: var(--success-color);">
+                    📁 Chọn File Lịch Gốc (Excel)
+                </label>
+                <input type="file" id="excel-upload" class="hidden" accept=".xlsx, .xls">
+                <p id="file-name-display" class="mt-4 text-sm text-gray-500">Chưa có file nào được chọn.</p>
+            </div>
+             <div class="mt-6 flex justify-center items-center gap-4">
+                <button data-target="capture-all" class="screenshot-btn styled-button hidden" style="background-color: var(--secondary-accent);">📸 Chụp ảnh tổng thể</button>
+            </div>
+        </section>
+
+        <div id="capture-all" class="space-y-8">
+            <div id="capture-main-content" class="space-y-8">
+                <!-- BẢNG LỊCH TỔNG HỢP -->
+                <section id="main-schedule-section" class="section-card hidden">
+                    <div class="flex justify-between items-center mb-4 gap-2">
+                        <h2 class="text-lg font-bold text-gray-800 border-l-4 pl-3 whitespace-nowrap" style="border-color: var(--warning-color);">3. Bảng Lịch Tổng Hợp</h2>
+                        <div class="flex gap-1 flex-nowrap items-center overflow-x-auto pb-1" style="scrollbar-width: none;">
+                            <button id="clear-tasks-btn" class="compact-tool-btn" style="background-color: var(--danger-color);">Xóa NV</button>
+                            <button id="auto-assign-btn" class="compact-tool-btn" style="background-color: #6366f1;">Tự động chia</button>
+                            <button id="update-stats-btn" class="compact-tool-btn" style="background-color: #84cc16;">Lưu Bảng 4</button>
+                            <button id="export-schedule-csv-btn" class="compact-tool-btn" style="background-color: #2dd4bf;">Xuất Lịch</button>
+                            <label for="import-schedule-csv-input" class="compact-tool-btn mb-0" style="background-color: #38bdf8;">Nhập Lịch</label>
+                            <input type="file" id="import-schedule-csv-input" class="hidden" accept=".csv">
+                            <button id="export-task-csv-btn" class="compact-tool-btn" style="background-color: #a855f7;">Xuất NV</button>
+                            <label for="import-aux-input" class="compact-tool-btn mb-0" style="background-color: #16a34a;">Nhập NV</label>
+                            <input type="file" id="import-aux-input" class="hidden" accept=".csv">
+                            <button data-target="main-schedule-section" class="screenshot-btn compact-tool-btn compact-tool-icon" style="background-color: var(--secondary-accent);">📸</button>
+                        </div>
+                    </div>
+                    <div id="main-schedule-container" class="table-container"></div>
+                </section>
+            </div>
+             <!-- BẢNG 4: THỐNG KÊ NHIỆM VỤ -->
+            <section id="task-summary-section" class="section-card hidden">
+                 <div class="flex justify-between items-center mb-4 flex-wrap gap-2">
+                    <h2 class="text-xl font-bold text-gray-800 border-l-4 pl-3" style="border-color: var(--danger-color);">4. Bảng Thống Kê Nhiệm Vụ (Tháng)</h2>
+                    <div class="flex items-center gap-2">
+                        <button id="undo-history-btn" class="text-sm py-2 px-4 styled-button" style="background-color: var(--info-color);" disabled>↩️ Hoàn tác</button>
+                        <button id="clear-history-btn" class="text-sm py-2 px-4 styled-button" style="background-color: var(--danger-color);">Xóa Lịch Sử Đã Lưu</button>
+                        <button data-target="task-summary-section" class="screenshot-btn text-sm py-2 px-4 styled-button" style="background-color: var(--secondary-accent);">📸</button>
+                    </div>
+                </div>
+                 <div id="task-summary-container" class="table-container"></div>
+            </section>
+
+            <!-- BẢNG 5: NHẬN XÉT NGÀY -->
+            <section id="daily-summary-section" class="section-card hidden">
+                <div class="flex justify-between items-center mb-4 flex-wrap gap-4">
+                    <div class="flex items-center gap-4">
+                         <h2 class="text-xl font-bold text-gray-800 border-l-4 pl-3" style="border-color: var(--info-color);">5. Nhận xét ngày</h2>
+                         <div id="day-selector-container">
+                            <!-- Dropdown will be dynamically inserted here -->
+                         </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="export-weekly-review-btn" class="text-sm py-2 px-4 styled-button" style="background-color: var(--success-color);">📊 Xuất Excel Tuần</button>
+                        <button id="push-weekly-sheet-btn" class="text-sm py-2 px-4 styled-button" style="background-color: var(--info-color);">🚀 Push Lên Sheet</button>
+                        <button data-target="daily-summary-section" class="screenshot-btn text-sm py-2 px-4 styled-button" style="background-color: var(--secondary-accent);">📸 Chụp ảnh</button>
+                    </div>
+                </div>
+                <!-- Hộp nhập URL cấu hình Google Sheet Apps Script Web App -->
+                <div class="mb-4 p-3 bg-slate-50 rounded-lg border border-slate-200 flex flex-col md:flex-row items-center gap-3">
+                    <span class="text-xs font-bold text-slate-500 uppercase whitespace-nowrap">Cấu hình Google Sheet Link:</span>
+                    <input type="text" id="gas-web-app-url-input" class="flex-grow p-2 border border-slate-300 rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500" placeholder="Nhập URL Apps Script Web App của bạn để Push số (Ví dụ: https://script.google.com/macros/s/.../exec)">
+                </div>
+                 <div id="daily-summary-container" class="mt-4"></div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Toast Message -->
+    <div id="toast-message"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    // --- DOM ELEMENTS --- //
+    const excelUploadInput = document.getElementById('excel-upload');
+    const fileNameDisplay = document.getElementById('file-name-display');
+    const mainScheduleContainer = document.getElementById('main-schedule-container');
+    const dailySummaryContainer = document.getElementById('daily-summary-container');
+    const taskSummaryContainer = document.getElementById('task-summary-container');
+    const importAuxInput = document.getElementById('import-aux-input');
+    const exportWeeklyReviewBtn = document.getElementById('export-weekly-review-btn');
+    const pushWeeklySheetBtn = document.getElementById('push-weekly-sheet-btn');
+    const gasWebAppUrlInput = document.getElementById('gas-web-app-url-input');
+    const updateStatsBtn = document.getElementById('update-stats-btn');
+    const clearHistoryBtn = document.getElementById('clear-history-btn');
+    const undoHistoryBtn = document.getElementById('undo-history-btn');
+    const autoAssignBtn = document.getElementById('auto-assign-btn');
+    const exportScheduleCsvBtn = document.getElementById('export-schedule-csv-btn');
+    const importScheduleCsvInput = document.getElementById('import-schedule-csv-input');
+    const exportAllDataBtn = document.getElementById('export-all-data-btn');
+    const importAllDataInput = document.getElementById('import-all-data-input');
+    const exportTaskCsvBtn = document.getElementById('export-task-csv-btn');
+    const clearTasksBtn = document.getElementById('clear-tasks-btn');
+    const daySelectorContainer = document.getElementById('day-selector-container');
+
+
+    const sections = [
+        document.getElementById('main-schedule-section'),
+        document.getElementById('task-summary-section'),
+        document.getElementById('daily-summary-section')
+    ];
+    
+    // --- GLOBAL STATE --- //
+    let scheduleState = null;
+    let savedTaskCountsHistory = [];
+    const LOCAL_STORAGE_KEY = 'dmxScheduleData_v20';
+
+    // Hàm viết tắt tên (ví dụ: Bùi Hồng Dương -> B.H.Dương)
+    const abbreviateName = (fullName) => {
+        const parts = String(fullName).trim().split(/\s+/);
+        if (parts.length <= 2) return fullName;
+        let result = '';
+        for (let i = 0; i < parts.length - 1; i++) {
+            result += parts[i].charAt(0).toUpperCase() + '.';
+        }
+        result += parts[parts.length - 1];
+        return result;
+    };
+
+    // Hàm lấy tên hiển thị của nhân viên kèm ID nếu bị trùng tên
+    const getEmployeeDisplayName = (emp, employeesList) => {
+        if (!emp) return '';
+        const list = employeesList || (scheduleState ? scheduleState.employees : []);
+        if (!list || list.length === 0) return emp.ten; // Trả về Tên (ví dụ: Long) nếu danh sách rỗng
+        
+        // Kiểm tra xem có ai khác cùng "Tên" không (ví dụ cùng tên Dương)
+        const hasDuplicate = list.some(e => e.id !== emp.id && e.isActive && e.ten.toLowerCase() === emp.ten.toLowerCase());
+        
+        // Nếu trùng tên: Hiển thị dạng Tên-ID (VD: Dương-62210)
+        // Nếu không trùng tên: Hiển thị mỗi Tên (VD: Linh, Long)
+        return hasDuplicate ? `${emp.ten}-${emp.id}` : emp.ten;
+    };
+
+    function findEmployeeForImport(workerName, dayIndex, employeesList) {
+        const cleanName = workerName.trim().toLowerCase();
+        if (!cleanName) return null;
+
+        // Bắt các ID từ format: (ID), Mã: ID, -ID
+        const idMatch = cleanName.match(/\((\d+)\)$/) || cleanName.match(/mã:\s*(\d+)/i) || cleanName.match(/-(\d+)$/);
+        const searchId = idMatch ? idMatch[1] : null;
+
+        if (searchId) {
+            const emp = employeesList.find(e => e.id == searchId);
+            if (emp) return emp;
+        }
+
+        const candidates = employeesList.filter(emp => {
+            const ten = emp.ten.toLowerCase();
+            const hoTen = emp.hoTen.toLowerCase();
+            const shortName = abbreviateName(emp.hoTen).toLowerCase();
+            const displayName = getEmployeeDisplayName(emp, employeesList).toLowerCase();
+            return ten === cleanName || hoTen === cleanName || shortName === cleanName || displayName === cleanName;
+        });
+
+        if (candidates.length === 0) return null;
+        if (candidates.length === 1) return candidates[0];
+
+        const scheduledCandidates = candidates.filter(emp => {
+            return String(emp.shifts[dayIndex] || '').trim() !== '';
+        });
+
+        if (scheduledCandidates.length > 0) {
+            return scheduledCandidates[0];
+        }
+
+        return candidates[0];
+    }
+
+    // --- FUNCTIONS --- //
+    function showToast(message, isSuccess = true) {
+        const toast = document.getElementById('toast-message');
+        toast.textContent = message;
+        toast.className = 'show';
+        toast.style.backgroundColor = isSuccess ? 'var(--success-color)' : 'var(--danger-color)';
+        setTimeout(() => { toast.className = toast.className.replace('show', ''); }, 3000);
+    }
+    
+    function getCurrentDayKey() {
+        const now = new Date();
+        const dayOfWeek = now.getDay();
+        const date = now.getDate();
+        const month = now.getMonth() + 1;
+        const weekdayMap = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+        return `${weekdayMap[dayOfWeek]} (${date}/${month})`;
+    }
+
+    function saveStateToLocalStorage() {
+        if (scheduleState) {
+            try {
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(scheduleState));
+            } catch (error) {
+                console.error("Lỗi khi lưu vào LocalStorage:", error);
+                showToast("Không thể lưu trạng thái.", false);
+            }
+        }
+    }
+
+    function loadStateFromLocalStorage() {
+        const savedData = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (savedData) {
+            try {
+                scheduleState = JSON.parse(savedData);
+                savedTaskCountsHistory = []; // Reset history on load
+                undoHistoryBtn.disabled = true;
+                renderAllFromState(false);
+                sections.forEach(s => s.classList.remove('hidden'));
+                document.querySelectorAll('.screenshot-btn').forEach(b => b.classList.remove('hidden'));
+                showToast("Đã tải lại phiên làm việc trước.", true);
+            } catch (error) {
+                console.error("Lỗi khi tải dữ liệu từ LocalStorage:", error);
+                localStorage.removeItem(LOCAL_STORAGE_KEY);
+            }
+        }
+    }
+
+    async function initializeData() {
+        loadStateFromLocalStorage();
+    }
+
+
+    function findStartColumn(headerRow) {
+        const dateRegex = /T\d{1,2}\s\(\d{1,2}\/\d{1,2}\)|CN\s\(\d{1,2}\/\d{1,2}\)/;
+        return headerRow.findIndex(cell => typeof cell === 'string' && dateRegex.test(cell));
+    }
+
+    function processAndBuildState(lines) {
+        if (lines.length < 3) throw new Error("Dữ liệu không đủ dòng.");
+
+        const rawHeaderLine1 = lines[0];
+        const rawHeaderLine2 = lines[1];
+        
+        const staticHeaderCount = findStartColumn(rawHeaderLine1);
+        if (staticHeaderCount === -1) throw new Error("Không tìm thấy cột ngày tháng hợp lệ (ví dụ: T2 (11/8)).");
+
+        const hiddenColumnIndices = [];
+        for (let i = staticHeaderCount; i < rawHeaderLine2.length; i++) {
+            if (String(rawHeaderLine2[i]).trim() === 'Ca 1') hiddenColumnIndices.push(i);
+        }
+        
+        const filterByIndices = (arr, indices) => arr.filter((_, i) => !indices.includes(i));
+        
+        const headerLine1 = filterByIndices(rawHeaderLine1, hiddenColumnIndices);
+        const headerLine2 = filterByIndices(rawHeaderLine2, hiddenColumnIndices);
+
+        const CA_SANG = ['Ca 2', 'Ca 3'];
+        const CA_CHIEU = ['Ca 4', 'Ca 5', 'Ca 6'];
+
+        const dateHeaders = [];
+        let currentDayName = "";
+        for (let i = staticHeaderCount; i < headerLine1.length; i++) {
+            const dayName = String(headerLine1[i]).trim();
+            if (dayName && dayName !== currentDayName) {
+                currentDayName = dayName;
+                dateHeaders.push({ name: currentDayName, span: 0 });
+            }
+            if(dateHeaders.length > 0) dateHeaders[dateHeaders.length - 1].span++;
+        }
+
+        const employees = [];
+        const summaryRows = { 'GIAO HÀNG 1': [], 'GIAO HÀNG 2': [], 'ERP': [] };
+        
+        for (let i = 2; i < lines.length; i++) {
+            const cells = lines[i];
+            const department = String(cells[0]).trim().toUpperCase();
+            if (['BP QUẢN LÝ SIÊU THỊ', 'BP TRƯỞNG CA'].includes(department)) continue;
+
+            const firstCell = String(cells[0]).trim().toUpperCase();
+
+            if (summaryRows.hasOwnProperty(firstCell)) {
+                summaryRows[firstCell] = filterByIndices(cells, hiddenColumnIndices);
+            } else if (cells.length > 2 && !isNaN(parseInt(cells[1])) && String(cells[2]).trim()) {
+                employees.push({
+                    id: cells[1], 
+                    hoTen: cells[2], 
+                    ten: String(cells[2]).trim().split(' ').pop(),
+                    kpi: { erp: 0, gh1: 0, gh2: 0, gc: 0 },
+                    shifts: filterByIndices(cells, hiddenColumnIndices).slice(staticHeaderCount),
+                    gender: 'nam', // Default
+                    isActive: true // Default
+                });
+            }
+        }
+
+        const singleCellTaskMap = {};
+        Object.entries(summaryRows).forEach(([taskKey, taskDataRow]) => {
+            if (taskDataRow.length === 0) return;
+            const taskName = taskKey.replace('GIAO HÀNG ', 'GH');
+            
+            taskDataRow.slice(staticHeaderCount).forEach((workerName, index) => {
+                const trimmedWorkerName = String(workerName).trim();
+                if (trimmedWorkerName) {
+                    const matchedEmp = findEmployeeForImport(trimmedWorkerName, index, employees);
+                    if (matchedEmp) {
+                        const workerKey = matchedEmp.id;
+                        if (!singleCellTaskMap[workerKey]) singleCellTaskMap[workerKey] = {};
+                        
+                        let dayName = '', shiftName = '', cumulativeSpan = 0;
+                        for(const day of dateHeaders) {
+                            if (index < cumulativeSpan + day.span) {
+                                dayName = day.name;
+                                shiftName = headerLine2[staticHeaderCount + index];
+                                break;
+                            }
+                            cumulativeSpan += day.span;
+                        }
+
+                        if (dayName && shiftName) {
+                            if (!singleCellTaskMap[workerKey][dayName]) singleCellTaskMap[workerKey][dayName] = {};
+                            singleCellTaskMap[workerKey][dayName][shiftName] = taskName;
+                        }
+                    }
+                }
+            });
+        });
+        
+        return { headerLine1, headerLine2, dateHeaders, employees, staticHeaderCount, singleCellTaskMap, CA_SANG, CA_CHIEU, savedTaskCounts: {}, lastWeekendTasks: {} };
+    }
+
+    function recalculateKpi(state) {
+        const { employees, singleCellTaskMap, headerLine2, staticHeaderCount, CA_SANG, CA_CHIEU } = state;
+        const SHIFT_DURATIONS = { 'Ca 2': 3, 'Ca 3': 3, 'Ca 4': 3, 'Ca 5': 3, 'Ca 6': 1 };
+
+        employees.forEach(emp => {
+            emp.kpi = { erp: 0, gh1: 0, gh2: 0, gc: 0 };
+            const tasksByHalfDay = {}; 
+            if (singleCellTaskMap[emp.id]) {
+                Object.entries(singleCellTaskMap[emp.id]).forEach(([dayKey, dayTasks]) => {
+                    tasksByHalfDay[dayKey] = {};
+                    Object.entries(dayTasks).forEach(([shiftName, task]) => {
+                        if (CA_SANG.includes(shiftName)) tasksByHalfDay[dayKey].Sang = task;
+                        if (CA_CHIEU.includes(shiftName)) tasksByHalfDay[dayKey].Chieu = task;
+                    });
+                });
+            }
+            
+            Object.values(tasksByHalfDay).forEach(day => {
+                if(day.Sang === 'ERP') emp.kpi.erp++;
+                if(day.Sang === 'GH1') emp.kpi.gh1++;
+                if(day.Sang === 'GH2') emp.kpi.gh2++;
+                if(day.Chieu === 'ERP') emp.kpi.erp++;
+                if(day.Chieu === 'GH1') emp.kpi.gh1++;
+                if(day.Chieu === 'GH2') emp.kpi.gh2++;
+            });
+
+            emp.shifts.forEach((shiftValue, index) => {
+                if (String(shiftValue || '').trim()) {
+                    const shiftName = headerLine2[staticHeaderCount + index];
+                    emp.kpi.gc += SHIFT_DURATIONS[shiftName] || 0;
+                }
+            });
+        });
+        
+        state.employees.sort((a, b) => b.kpi.erp - a.kpi.erp || b.kpi.gh1 - a.kpi.gh1);
+    }
+
+    function setupDaySelector() {
+        if (!scheduleState || !scheduleState.dateHeaders) {
+            daySelectorContainer.innerHTML = '';
+            return;
+        }
+
+        const optionsHtml = scheduleState.dateHeaders.map(day =>
+            `<option value="${day.name}">${day.name}</option>`
+        ).join('');
+
+        daySelectorContainer.innerHTML = `
+            <select id="day-selector" class="p-2 border border-gray-300 rounded-md bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                ${optionsHtml}
+            </select>
+        `;
+
+        document.getElementById('day-selector').addEventListener('change', (e) => {
+            selectAndFocusDay(e.target.value);
+        });
+    }
+    
+    function renderAllFromState(shouldSave = true) {
+        if (!scheduleState) return;
+        recalculateKpi(scheduleState);
+        renderCombinedTable(scheduleState);
+        renderTaskSummaryTable();
+        setupDaySelector(); 
+
+        const currentDayKey = getCurrentDayKey();
+        const currentDayExistsInSchedule = scheduleState.dateHeaders.some(header => header.name === currentDayKey);
+        const dayToDisplay = currentDayExistsInSchedule ? currentDayKey : scheduleState.dateHeaders[0]?.name;
+        
+        if (dayToDisplay) {
+            selectAndFocusDay(dayToDisplay);
+        }
+
+        if (shouldSave) saveStateToLocalStorage();
+    }
+    
+    function renderCombinedTable(data) {
+        const { headerLine2, dateHeaders, employees, staticHeaderCount, singleCellTaskMap, CA_SANG, CA_CHIEU } = data;
+        let html = '<table><thead class="header-sticky">';
+        // Dòng header 1 & 2
+        html += `<tr><th class="col-sticky p-2 border-r">Nhân viên</th>
+            <th colspan="4" class="kpi-header day-separator">Tổng kết Tuần</th>`;
+        dateHeaders.forEach(day => {
+            const isWeekend = day.name.startsWith('T7') || day.name.startsWith('CN');
+            html += `<th colspan="${day.span}" data-daykey="${day.name}" class="day-header p-2 ${isWeekend ? 'weekend-header' : ''} day-separator">${day.name}</th>`;
+        });
+        html += '</tr>';
+        html += `<tr style="top: 27px;"><th class="col-sticky p-1 border-r">Ca</th>
+            <th class="kpi-header-erp p-0 border-r" title="Ca ERP">📦 ERP</th><th class="kpi-header-gh1 p-0 border-r" title="Ca GH1">🚚 GH1</th>
+            <th class="kpi-header-gh2 p-0 border-r" title="Ca GH2">🚛 GH2</th><th class="kpi-header p-0 border-r" title="Giờ công">⏱️ Giờ</th>`;
+        let shiftCounter = 0;
+        dateHeaders.forEach(day => {
+            for(let i = 0; i < day.span; i++) {
+                const shiftName = headerLine2[staticHeaderCount + shiftCounter + i] || '';
+                let shiftClass = CA_SANG.includes(shiftName) ? 'ca-sang' : CA_CHIEU.includes(shiftName) ? 'ca-chieu' : '';
+                html += `<th class="p-1 border-r ${shiftClass} ${i === day.span - 1 ? 'day-separator' : ''}">${shiftName}</th>`;
+            }
+            shiftCounter += day.span;
+        });
+        html += '</tr>';
+
+        // Dòng đếm NV
+        html += '<tr class="shift-count-row header-sticky" style="top: 54px;"><th class="col-sticky p-1 border-r">Tổng NV</th><td colspan="4" class="kpi-header day-separator"></td>';
+        for(let i = 0; i < headerLine2.length - staticHeaderCount; i++) {
+            const count = employees.filter(emp => emp.isActive && String(emp.shifts[i] || '').trim()).length;
+            let separatorClass = '';
+            let currentCount = 0;
+            for(const day of dateHeaders) {
+                currentCount += day.span;
+                if (i === currentCount - 1) { separatorClass = 'day-separator'; break; }
+            }
+            html += `<td class="p-1 border-r ${separatorClass}">${count}</td>`;
+        }
+        html += '</tr></thead><tbody>';
+
+        // Dòng nhân viên
+        employees.forEach(emp => {
+            const inactiveClass = emp.isActive ? '' : 'inactive-row';
+            const displayName = getEmployeeDisplayName(emp, employees);
+            html += `<tr data-empid="${emp.id}" class="${inactiveClass}"><td class="col-sticky p-2 border-r font-semibold"><div title="${emp.hoTen}">${displayName}</div></td>`;
+            html += `<td class="kpi-header-erp"><div>${emp.kpi.erp}</div></td><td class="kpi-header-gh1"><div>${emp.kpi.gh1}</div></td>
+                     <td class="kpi-header-gh2"><div>${emp.kpi.gh2}</div></td><td class="kpi-header day-separator"><div>${emp.kpi.gc}</div></td>`;
+
+            let cumulativeSpan = 0;
+            dateHeaders.forEach(day => {
+                let isOffWholeDay = true;
+                for (let i = 0; i < day.span; i++) {
+                    if (String(emp.shifts[cumulativeSpan + i] || '').trim()) {
+                        isOffWholeDay = false;
+                        break;
+                    }
+                }
+
+                for (let i = 0; i < day.span; i++) {
+                    const shiftIndex = cumulativeSpan + i;
+                    const shiftValue = emp.shifts[shiftIndex];
+                    const shiftName = headerLine2[staticHeaderCount + shiftIndex] || '';
+                    const task = singleCellTaskMap[emp.id]?.[day.name]?.[shiftName];
+                    let currentState = 'off';
+                    if (String(shiftValue || '').trim()) {
+                        currentState = task ? task : 'work';
+                    }
+
+                    let cellClass = isOffWholeDay ? 'off-day-bg' : 'ca-nghi';
+                    if (currentState === 'work') {
+                        cellClass = CA_SANG.includes(shiftName) ? 'ca-sang' : 'ca-chieu';
+                    } else if (['GH1', 'GH2', 'ERP'].includes(currentState)) {
+                        cellClass = `task-${currentState.toLowerCase()}`;
+                    }
+
+                    let selectHtml = `<select class="single-cell-select w-full h-full text-center bg-transparent appearance-none border-none focus:ring-0 cursor-pointer font-semibold outline-none" style="text-align-last: center;" data-empid="${emp.id}" data-shift-index="${shiftIndex}" data-daykey="${day.name}" data-ca="${shiftName}" ${!emp.isActive ? 'disabled' : ''}>`;
+                    selectHtml += `<option value="off" class="text-gray-500 bg-white" ${currentState === 'off' ? 'selected' : ''}></option>`;
+                    selectHtml += `<option value="work" class="text-black bg-white" ${currentState === 'work' ? 'selected' : ''}>✔️</option>`;
+                    
+                    if (emp.gender === 'nu') {
+                        selectHtml += `<option value="ERP" class="text-purple-700 font-bold bg-white" ${currentState === 'ERP' ? 'selected' : ''}>ERP</option>`;
+                    } else {
+                        selectHtml += `<option value="GH1" class="text-blue-700 font-bold bg-white" ${currentState === 'GH1' ? 'selected' : ''}>GH1</option>`;
+                        selectHtml += `<option value="GH2" class="text-green-700 font-bold bg-white" ${currentState === 'GH2' ? 'selected' : ''}>GH2</option>`;
+                    }
+                    selectHtml += `</select>`;
+
+                    html += `<td class="p-0 editable-cell ${cellClass} ${i === day.span - 1 ? 'day-separator' : ''}">${selectHtml}</td>`;
+                }
+                cumulativeSpan += day.span;
+            });
+            html += '</tr>';
+        });
+        
+        // Hàng phụ trợ
+        ['GH1', 'GH2', 'ERP'].forEach(taskName => {
+            const taskClass = `task-${taskName.toLowerCase()}`;
+            const icon = taskName === 'ERP' ? '📦' : (taskName === 'GH1' ? '🚚' : '🚛');
+            html += `<tr class="border-b aux-row"><td colspan="5" class="col-sticky p-2 border-r font-semibold ${taskClass} day-separator"><div>${icon} ${taskName === 'ERP' ? 'ERP (Nữ)' : `Giao Hàng ${taskName.slice(-1)} (Nam)`}</div></td>`;
+            dateHeaders.forEach(day => {
+                let workerSang = '', workerChieu = '';
+                Object.entries(singleCellTaskMap).forEach(([worker, dayTasks]) => {
+                    if(dayTasks[day.name]) {
+                        Object.entries(dayTasks[day.name]).forEach(([shift, task]) => {
+                            if (task === taskName) {
+                                if (CA_SANG.includes(shift)) workerSang = worker;
+                                if (CA_CHIEU.includes(shift)) workerChieu = worker;
+                            }
+                        });
+                    }
+                });
+                const dayInfo = dateHeaders.find(d => d.name === day.name);
+                const dayStartIndex = dateHeaders.slice(0, dateHeaders.indexOf(dayInfo)).reduce((acc, d) => acc + d.span, 0);
+                const availableWorkersSang = new Set(), availableWorkersChieu = new Set();
+                employees.forEach(emp => {
+                    if (!emp.isActive) return;
+                    const empGender = emp.gender;
+                    const taskGender = taskName === 'ERP' ? 'nu' : 'nam';
+                    if (empGender !== taskGender) return;
+                    
+                    let worksSang = false, worksChieu = false;
+                    for(let i=0; i<dayInfo.span; i++) {
+                        const shiftIndex = dayStartIndex + i;
+                        if(String(emp.shifts[shiftIndex] || '').trim()){
+                            const shiftName = headerLine2[staticHeaderCount + shiftIndex];
+                            if(CA_SANG.includes(shiftName)) worksSang = true;
+                            if(CA_CHIEU.includes(shiftName)) worksChieu = true;
+                        }
+                    }
+                    if(worksSang) availableWorkersSang.add(emp);
+                    if(worksChieu) availableWorkersChieu.add(emp);
+                });
+                
+                if (workerSang) {
+                    const assignedEmp = employees.find(e => e.id == workerSang);
+                    if (assignedEmp && ![...availableWorkersSang].some(e => e.id == workerSang)) {
+                        availableWorkersSang.add(assignedEmp);
+                    }
+                }
+                if (workerChieu) {
+                    const assignedEmp = employees.find(e => e.id == workerChieu);
+                    if (assignedEmp && ![...availableWorkersChieu].some(e => e.id == workerChieu)) {
+                        availableWorkersChieu.add(assignedEmp);
+                    }
+                }
+                const optionsSang = `<option value="">-- Trống --</option>` + [...availableWorkersSang].map(e => `<option value="${e.id}" ${e.id == workerSang ? 'selected' : ''}>${getEmployeeDisplayName(e, employees)}</option>`).join('');
+                const optionsChieu = `<option value="">-- Trống --</option>` + [...availableWorkersChieu].map(e => `<option value="${e.id}" ${e.id == workerChieu ? 'selected' : ''}>${getEmployeeDisplayName(e, employees)}</option>`).join('');
+                html += `<td colspan="${CA_SANG.length}" class="p-0 aux-sang aux-${taskName.toLowerCase()}"><select data-daykey="${day.name}" data-period="Sang" data-task="${taskName}" class="aux-edit-select w-full h-full">${optionsSang}</select></td>`;
+                html += `<td colspan="${CA_CHIEU.length}" class="p-0 aux-chieu aux-${taskName.toLowerCase()} day-separator"><select data-daykey="${day.name}" data-period="Chieu" data-task="${taskName}" class="aux-edit-select w-full h-full">${optionsChieu}</select></td>`;
+            });
+            html += '</tr>';
+        });
+        html += '</tbody></table>';
+        mainScheduleContainer.innerHTML = html;
+    }
+    
+    function renderTaskSummaryTable() {
+        if (!scheduleState || !scheduleState.employees) return;
+        const { employees, savedTaskCounts } = scheduleState;
+
+        const now = new Date();
+        const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+
+        const totalGH1 = daysInMonth * 2, totalGH2 = daysInMonth * 2, totalERP = daysInMonth * 2;
+        
+        const activeMale = employees.filter(e => e.isActive && e.gender === 'nam').length;
+        const activeFemale = employees.filter(e => e.isActive && e.gender === 'nu').length;
+
+        const targetGH1 = activeMale > 0 ? totalGH1 / activeMale : 0;
+        const targetGH2 = activeMale > 0 ? totalGH2 / activeMale : 0;
+        const targetERP = activeFemale > 0 ? totalERP / activeFemale : 0;
+
+        let html = '<table><thead><tr class="header-sticky">';
+        const headers = ['NV', 'Giới tính', 'Trạng thái', 'GH1 Đã làm', 'GH2 Đã làm', 'Tổng GH Đã làm', 'ERP Đã làm', 'Mục tiêu GH1', 'Mục tiêu GH2', 'Mục tiêu ERP', 'Còn lại GH1', 'Còn lại GH2', 'Còn lại ERP'];
+        headers.forEach(h => html += `<th>${h}</th>`);
+        html += '</tr></thead><tbody>';
+
+        employees.forEach(emp => {
+            const savedCounts = savedTaskCounts[emp.id] || { gh1: 0, gh2: 0, erp: 0 };
+            const isMale = emp.gender === 'nam';
+            
+            const empTargetGH1 = emp.isActive && isMale ? targetGH1 : 0;
+            const empTargetGH2 = emp.isActive && isMale ? targetGH2 : 0;
+            const empTargetERP = emp.isActive && !isMale ? targetERP : 0;
+
+            const remainingGH1 = empTargetGH1 - savedCounts.gh1;
+            const remainingGH2 = empTargetGH2 - savedCounts.gh2;
+            const remainingERP = empTargetERP - savedCounts.erp;
+            
+            const inactiveClass = emp.isActive ? '' : 'inactive-row';
+
+            // Dùng hàm hiển thị để lấy tên chính xác (Tên hoặc Tên-ID)
+            html += `<tr data-empid="${emp.id}" class="${inactiveClass}">
+                <td class="font-semibold">${getEmployeeDisplayName(emp, employees)}</td>
+                <td>
+                    <select data-empid="${emp.id}" data-prop="gender" class="emp-prop-change">
+                        <option value="nam" ${isMale ? 'selected' : ''}>Nam</option>
+                        <option value="nu" ${!isMale ? 'selected' : ''}>Nữ</option>
+                    </select>
+                </td>
+                <td>
+                     <select data-empid="${emp.id}" data-prop="isActive" class="emp-prop-change">
+                        <option value="true" ${emp.isActive ? 'selected' : ''}>Đang làm</option>
+                        <option value="false" ${!emp.isActive ? 'selected' : ''}>Đã nghỉ</option>
+                    </select>
+                </td>
+                <td class="task-gh1">${savedCounts.gh1}</td>
+                <td class="task-gh2">${savedCounts.gh2}</td>
+                <td class="bg-gray-50 font-bold text-blue-800">${savedCounts.gh1 + savedCounts.gh2}</td>
+                <td class="task-erp">${savedCounts.erp}</td>
+                <td>${empTargetGH1.toFixed(1)}</td>
+                <td>${empTargetGH2.toFixed(1)}</td>
+                <td>${empTargetERP.toFixed(1)}</td>
+                <td class="${remainingGH1 < 0 ? 'text-red-500 font-bold' : ''}">${remainingGH1.toFixed(1)}</td>
+                <td class="${remainingGH2 < 0 ? 'text-red-500 font-bold' : ''}">${remainingGH2.toFixed(1)}</td>
+                <td class="${remainingERP < 0 ? 'text-red-500 font-bold' : ''}">${remainingERP.toFixed(1)}</td>
+            </tr>`;
+        });
+
+        html += '</tbody></table>';
+        taskSummaryContainer.innerHTML = html;
+    }
+
+    function getDailySummaryData(dayKey) {
+        if (!scheduleState) return null;
+        const { employees, singleCellTaskMap, CA_SANG, CA_CHIEU, headerLine2, staticHeaderCount, dateHeaders } = scheduleState;
+        
+        const getDecoratedName = (emp) => {
+            const isFemale = emp.gender === 'nu';
+            const cleanId = String(emp.id || '').trim();
+            const shortName = getEmployeeDisplayName(emp, employees);
+            
+            // Nếu shortName đã chứa mã ID ở cuối (do bị trùng tên), chỉ cần thêm dấu * nếu là nữ
+            if (shortName.endsWith(`-${cleanId}`)) {
+                return `${shortName}${isFemale ? '*' : ''}`;
+            }
+            // Nếu chưa chứa mã ID, nối thêm mã ID bằng dấu gạch ngang và dấu * nếu là nữ
+            return `${shortName}-${cleanId}${isFemale ? '*' : ''}`;
+        };
+        
+        const dayInfo = dateHeaders.find(d => d.name === dayKey);
+        const activeEmployees = employees.filter(e => e.isActive);
+
+        if (!dayInfo) {
+             return { 
+                totalWorkers: 0, 
+                workersSang: new Set(), 
+                workersChieu: new Set(), 
+                workersOff: new Set(activeEmployees.map(e => getDecoratedName(e))) 
+            };
+        }
+
+        const dayStartIndex = dateHeaders.slice(0, dateHeaders.indexOf(dayInfo)).reduce((acc, d) => acc + d.span, 0);
+        const dayShifts = headerLine2.slice(staticHeaderCount + dayStartIndex, staticHeaderCount + dayStartIndex + dayInfo.span);
+        
+        const availableShiftsSang = dayShifts.filter(s => CA_SANG.includes(s));
+        const availableShiftsChieu = dayShifts.filter(s => CA_CHIEU.includes(s));
+
+        const workersSang = new Set(), workersChieu = new Set();
+        const workersOff = new Set(activeEmployees.map(e => getDecoratedName(e)));
+        let totalWorkers = 0;
+
+        activeEmployees.forEach(emp => {
+            let hasAnyShift = false;
+            const decoratedName = getDecoratedName(emp);
+            
+            const workedShiftsSang = [];
+            const tasksSang = new Set();
+            for(let i=0; i<dayInfo.span; i++) {
+                const shiftIndex = dayStartIndex + i;
+                const shiftName = headerLine2[staticHeaderCount + shiftIndex];
+                if (CA_SANG.includes(shiftName) && String(emp.shifts[shiftIndex] || '').trim()) {
+                    workedShiftsSang.push(shiftName);
+                    const task = singleCellTaskMap[emp.id]?.[dayKey]?.[shiftName];
+                    if(task) tasksSang.add(task);
+                }
+            }
+
+            const workedShiftsChieu = [];
+            const tasksChieu = new Set();
+            for(let i=0; i<dayInfo.span; i++) {
+                const shiftIndex = dayStartIndex + i;
+                const shiftName = headerLine2[staticHeaderCount + shiftIndex];
+                if (CA_CHIEU.includes(shiftName) && String(emp.shifts[shiftIndex] || '').trim()) {
+                    workedShiftsChieu.push(shiftName);
+                    const task = singleCellTaskMap[emp.id]?.[dayKey]?.[shiftName];
+                    if(task) tasksChieu.add(task);
+                }
+            }
+
+            const formatWorkerString = (empName, tasks, offShifts) => {
+                let details = [];
+                if (tasks.size > 0) details.push([...tasks].join(', '));
+                if (offShifts.length > 0) details.push(`OFF ${offShifts.map(s => s.replace('Ca ', 'ca')).join(', ')}`);
+                return `${empName}${details.length > 0 ? ` (${details.join('; ')})` : ''}`;
+            };
+
+            if (workedShiftsSang.length > 0) {
+                hasAnyShift = true;
+                const offShiftsSang = availableShiftsSang.filter(s => !workedShiftsSang.includes(s));
+                workersSang.add(formatWorkerString(decoratedName, tasksSang, offShiftsSang));
+            }
+
+            if (workedShiftsChieu.length > 0) {
+                hasAnyShift = true;
+                const offShiftsChieu = availableShiftsChieu.filter(s => !workedShiftsChieu.includes(s));
+                workersChieu.add(formatWorkerString(decoratedName, tasksChieu, offShiftsChieu));
+            }
+
+            if (hasAnyShift) {
+                workersOff.delete(decoratedName);
+            }
+        });
+        
+        totalWorkers = activeEmployees.length - workersOff.size;
+
+        return { totalWorkers, workersSang, workersChieu, workersOff };
+    }
+
+    function selectAndFocusDay(dayKey) {
+        if (!scheduleState || !dayKey) return;
+
+        document.querySelectorAll('.day-header.active').forEach(h => h.classList.remove('active'));
+        const headerElement = document.querySelector(`.day-header[data-daykey="${dayKey}"]`);
+        if(headerElement) {
+            headerElement.classList.add('active');
+        }
+
+        const daySelector = document.getElementById('day-selector');
+        if (daySelector) {
+            daySelector.value = dayKey;
+        }
+        
+        renderDailySummaryContent(dayKey);
+        
+        if (headerElement) {
+            setTimeout(() => {
+                headerElement.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            }, 100);
+        }
+    }
+
+    function renderDailySummaryContent(dayKey) {
+        if (!scheduleState) return;
+        
+        const { totalWorkers, workersSang, workersChieu, workersOff } = getDailySummaryData(dayKey);
+
+        let html = `<div class="summary-card-3d">
+            <h3 class="font-bold mb-3 text-lg text-indigo-700 border-b pb-2">Nhận xét ngày: ${dayKey}</h3>
+            <p class="font-semibold text-gray-700 mb-4">Tổng NV làm: <span class="text-2xl font-bold text-blue-600">${totalWorkers}</span></p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-blue-50 p-3 rounded-lg"><strong>Ca Sáng (${workersSang.size} NV):</strong><br><span class="text-blue-700">${[...workersSang].join(', ') || 'Không có'}</span></div>
+                <div class="bg-yellow-50 p-3 rounded-lg"><strong>Ca Chiều (${workersChieu.size} NV):</strong><br><span class="text-yellow-800">${[...workersChieu].join(', ') || 'Không có'}</span></div>
+                <div class="bg-gray-100 p-3 rounded-lg"><strong>Nghỉ (${workersOff.size} NV):</strong><br><span class="text-gray-600">${[...workersOff].join(', ') || 'Không có'}</span></div>
+            </div>
+        </div>`;
+        dailySummaryContainer.innerHTML = html;
+    }
+    
+    function handleUpdateEmployeeProperty(e) {
+        const select = e.target;
+        const empId = select.dataset.empid;
+        const prop = select.dataset.prop;
+        let value = select.value;
+
+        const employee = scheduleState.employees.find(emp => emp.id == empId);
+        if (!employee) return;
+        
+        if (prop === 'isActive') value = (value === 'true');
+        
+        employee[prop] = value;
+        renderAllFromState();
+    }
+    
+    function updateStateForCell(emp, shiftIndex, value) {
+        const { dateHeaders, staticHeaderCount, headerLine2 } = scheduleState;
+        let dayName = '', shiftName = '', cumulativeSpan = 0;
+        for(const day of dateHeaders) {
+            if (shiftIndex < cumulativeSpan + day.span) {
+                dayName = day.name;
+                shiftName = headerLine2[staticHeaderCount + shiftIndex];
+                break;
+            }
+            cumulativeSpan += day.span;
+        }
+        if (!dayName || !shiftName) return;
+
+        if (!scheduleState.singleCellTaskMap[emp.id]) scheduleState.singleCellTaskMap[emp.id] = {};
+        if (!scheduleState.singleCellTaskMap[emp.id][dayName]) scheduleState.singleCellTaskMap[emp.id][dayName] = {};
+        
+        delete scheduleState.singleCellTaskMap[emp.id][dayName][shiftName];
+
+        if (['GH1', 'GH2', 'ERP'].includes(value)) {
+            scheduleState.singleCellTaskMap[emp.id][dayName][shiftName] = value;
+        }
+        
+        emp.shifts[shiftIndex] = (value === 'off') ? '' : '1';
+    }
+
+    function getTaskForPeriod(employee, dayKey, periodName) {
+        const { dateHeaders, headerLine2, staticHeaderCount, CA_SANG, CA_CHIEU } = scheduleState;
+        const periodShifts = periodName === 'Sang' ? CA_SANG : CA_CHIEU;
+        const dayInfo = dateHeaders.find(d => d.name === dayKey);
+        if (!dayInfo || !scheduleState.singleCellTaskMap[employee.id]?.[dayKey]) return null;
+
+        const dayStartIndex = dateHeaders.slice(0, dateHeaders.indexOf(dayInfo)).reduce((acc, d) => acc + d.span, 0);
+
+        for (let i = 0; i < dayInfo.span; i++) {
+            const shiftIndex = dayStartIndex + i;
+            const shiftName = headerLine2[staticHeaderCount + shiftIndex];
+            if (periodShifts.includes(shiftName)) {
+                const task = scheduleState.singleCellTaskMap[employee.id][dayKey][shiftName];
+                if (task) return task; 
+            }
+        }
+        return null;
+    }
+
+    function updatePeriodState(employee, dayKey, periodName, state) {
+        const { dateHeaders, headerLine2, staticHeaderCount, CA_SANG, CA_CHIEU } = scheduleState;
+        const periodShifts = periodName === 'Sang' ? CA_SANG : CA_CHIEU;
+        const dayInfo = dateHeaders.find(d => d.name === dayKey);
+        if (!dayInfo) return;
+
+        const dayStartIndex = dateHeaders.slice(0, dateHeaders.indexOf(dayInfo)).reduce((acc, d) => acc + d.span, 0);
+
+        for (let i = 0; i < dayInfo.span; i++) {
+            const shiftIndex = dayStartIndex + i;
+            const shiftName = headerLine2[staticHeaderCount + shiftIndex];
+
+            if (periodShifts.includes(shiftName)) {
+                employee.shifts[shiftIndex] = (state === 'off') ? '' : '1';
+                
+                if (scheduleState.singleCellTaskMap[employee.id]?.[dayKey]) {
+                    delete scheduleState.singleCellTaskMap[employee.id][dayKey][shiftName];
+                }
+
+                if (['GH1', 'GH2', 'ERP'].includes(state)) {
+                    if (!scheduleState.singleCellTaskMap[employee.id]) scheduleState.singleCellTaskMap[employee.id] = {};
+                    if (!scheduleState.singleCellTaskMap[employee.id][dayKey]) scheduleState.singleCellTaskMap[employee.id][dayKey] = {};
+                    scheduleState.singleCellTaskMap[employee.id][dayKey][shiftName] = state;
+                }
+            }
+        }
+    }
+
+    function handleSingleCellChange(e) {
+        const select = e.target;
+        const empId = select.dataset.empid;
+        const shiftIndex = parseInt(select.dataset.shiftIndex, 10);
+        const nextState = select.value;
+        const employee = scheduleState.employees.find(emp => emp.id == empId);
+
+        if (!employee || isNaN(shiftIndex)) return;
+
+        const { dateHeaders, staticHeaderCount, headerLine2, CA_SANG, CA_CHIEU } = scheduleState;
+        let dayName = '', shiftName = '', periodName = '', cumulativeSpan = 0;
+        let dayInfo = null, dayStartIndex = 0;
+
+        for (const day of dateHeaders) {
+            if (shiftIndex < cumulativeSpan + day.span) {
+                dayName = day.name;
+                shiftName = headerLine2[staticHeaderCount + shiftIndex];
+                if (CA_SANG.includes(shiftName)) periodName = 'Sang';
+                else if (CA_CHIEU.includes(shiftName)) periodName = 'Chieu';
+                dayInfo = day;
+                dayStartIndex = cumulativeSpan;
+                break;
+            }
+            cumulativeSpan += day.span;
+        }
+
+        if (!dayName) return;
+
+        if (['GH1', 'GH2', 'ERP'].includes(nextState)) {
+             let isContinuous = true;
+             const periodShifts = periodName === 'Sang' ? CA_SANG : (periodName === 'Chieu' ? CA_CHIEU : []);
+             
+             if (periodShifts.length > 0) {
+                 for (const reqShift of periodShifts) {
+                      let reqShiftIndex = -1;
+                      for(let j=0; j<dayInfo.span; j++) {
+                          if (headerLine2[staticHeaderCount + dayStartIndex + j] === reqShift) {
+                              reqShiftIndex = dayStartIndex + j;
+                              break;
+                          }
+                      }
+                      
+                      if (reqShiftIndex !== -1) {
+                          if (reqShiftIndex !== shiftIndex && !String(employee.shifts[reqShiftIndex] || '').trim()) {
+                              isContinuous = false;
+                              break;
+                          }
+                      }
+                 }
+             }
+
+             if (!isContinuous) {
+                 showToast(`${getEmployeeDisplayName(employee, scheduleState.employees)} phải làm đủ các ca ${periodName === 'Sang' ? 'sáng' : 'chiều'} để phân nhiệm vụ.`, false);
+                 renderAllFromState();
+                 return;
+             }
+
+             if (!scheduleState.singleCellTaskMap[employee.id]) scheduleState.singleCellTaskMap[employee.id] = {};
+             if (!scheduleState.singleCellTaskMap[employee.id][dayName]) scheduleState.singleCellTaskMap[employee.id][dayName] = {};
+             scheduleState.singleCellTaskMap[employee.id][dayName][shiftName] = nextState;
+             employee.shifts[shiftIndex] = '1';
+        } else {
+             if (scheduleState.singleCellTaskMap[employee.id]?.[dayName]) {
+                 delete scheduleState.singleCellTaskMap[employee.id][dayName][shiftName];
+             }
+             employee.shifts[shiftIndex] = (nextState === 'off') ? '' : '1';
+        }
+        renderAllFromState();
+    }
+
+    function handleAuxEdit(e) {
+        const select = e.target;
+        const dayKey = select.dataset.daykey, periodName = select.dataset.period;
+        const task = select.dataset.task, newWorkerId = select.value;
+        const { employees } = scheduleState;
+
+        const previousWorker = employees.find(emp => getTaskForPeriod(emp, dayKey, periodName) === task);
+        if (previousWorker) {
+            updatePeriodState(previousWorker, dayKey, periodName, 'work');
+        }
+
+        if (newWorkerId) {
+            const newWorker = employees.find(e => e.id == newWorkerId);
+            if (newWorker) {
+                let isEligible = true;
+                const periodShifts = periodName === 'Sang' ? scheduleState.CA_SANG : scheduleState.CA_CHIEU;
+                const dayInfo = scheduleState.dateHeaders.find(d => d.name === dayKey);
+                
+                if (dayInfo) {
+                    const dayStartIndex = scheduleState.dateHeaders.slice(0, scheduleState.dateHeaders.indexOf(dayInfo)).reduce((acc, d) => acc + d.span, 0);
+                    for (const requiredShift of periodShifts) {
+                         let foundShiftInDay = false;
+                         for (let i = 0; i < dayInfo.span; i++) {
+                             const shiftIndex = dayStartIndex + i;
+                             const shiftName = scheduleState.headerLine2[scheduleState.staticHeaderCount + shiftIndex];
+                             if (shiftName === requiredShift) {
+                                  if (!String(newWorker.shifts[shiftIndex] || '').trim()) {
+                                       isEligible = false;
+                                  }
+                                  foundShiftInDay = true;
+                                  break;
+                             }
+                         }
+                         if (periodShifts.length > 1 && !foundShiftInDay) {
+                              isEligible = false;
+                         }
+                    }
+                }
+
+                if (isEligible) {
+                    updatePeriodState(newWorker, dayKey, periodName, task);
+                } else {
+                    showToast(`${getEmployeeDisplayName(newWorker, scheduleState.employees)} phải làm đủ các ca ${periodName === 'Sang' ? 'sáng' : 'chiều'} để phân nhiệm vụ.`, false);
+                }
+            }
+        }
+        renderAllFromState();
+    }
+
+    function autoAssignTasks() {
+        if (!scheduleState) return showToast("Chưa có dữ liệu.", false);
+
+        const { dateHeaders, employees, savedTaskCounts, headerLine2, staticHeaderCount, CA_SANG, CA_CHIEU, singleCellTaskMap } = scheduleState;
+        
+        let tempAssignedCounts = {};
+        employees.forEach(e => tempAssignedCounts[e.id] = { gh1: 0, gh2: 0, erp: 0 });
+
+        employees.forEach(emp => {
+            const tasksByHalfDay = {};
+            if (singleCellTaskMap[emp.id]) {
+                dateHeaders.forEach(day => {
+                    const dayKey = day.name;
+                    if (singleCellTaskMap[emp.id][dayKey]) {
+                        tasksByHalfDay[dayKey] = {};
+                        Object.entries(singleCellTaskMap[emp.id][dayKey]).forEach(([shiftName, task]) => {
+                            if (CA_SANG.includes(shiftName)) tasksByHalfDay[dayKey].Sang = task;
+                            if (CA_CHIEU.includes(shiftName)) tasksByHalfDay[dayKey].Chieu = task;
+                        });
+                    }
+                });
+            }
+
+            Object.values(tasksByHalfDay).forEach(day => {
+                if(day.Sang === 'ERP') tempAssignedCounts[emp.id].erp++;
+                if(day.Sang === 'GH1') tempAssignedCounts[emp.id].gh1++;
+                if(day.Sang === 'GH2') tempAssignedCounts[emp.id].gh2++;
+                if(day.Chieu === 'ERP') tempAssignedCounts[emp.id].erp++;
+                if(day.Chieu === 'GH1') tempAssignedCounts[emp.id].gh1++;
+                if(day.Chieu === 'GH2') tempAssignedCounts[emp.id].gh2++;
+            });
+        });
+
+        const isEligibleForPeriod = (emp, dayKey, period) => {
+            const periodShifts = period === 'Sang' ? CA_SANG : CA_CHIEU;
+            const dayInfo = dateHeaders.find(d => d.name === dayKey);
+            if (!dayInfo) return false;
+            const dayStartIndex = dateHeaders.slice(0, dateHeaders.indexOf(dayInfo)).reduce((acc, d) => acc + d.span, 0);
+            for (const requiredShift of periodShifts) {
+                let foundShiftInDay = false;
+                for (let i = 0; i < dayInfo.span; i++) {
+                    if (headerLine2[staticHeaderCount + dayStartIndex + i] === requiredShift) {
+                        if (!String(emp.shifts[dayStartIndex + i] || '').trim()) return false;
+                        foundShiftInDay = true;
+                        break;
+                    }
+                }
+                 if (periodShifts.length > 1 && !foundShiftInDay) return false;
+            }
+            return true;
+        };
+
+        const isEligibleForPeriodFallback = (emp, dayKey, period) => {
+             const periodShifts = period === 'Sang' ? CA_SANG : CA_CHIEU;
+            const dayInfo = dateHeaders.find(d => d.name === dayKey);
+            if (!dayInfo) return false;
+            const dayStartIndex = dateHeaders.slice(0, dateHeaders.indexOf(dayInfo)).reduce((acc, d) => acc + d.span, 0);
+            for (let i = 0; i < dayInfo.span; i++) {
+                const currentShiftIndex = dayStartIndex + i;
+                const currentShiftName = headerLine2[staticHeaderCount + currentShiftIndex];
+                if (periodShifts.includes(currentShiftName) && String(emp.shifts[currentShiftIndex] || '').trim()) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        
+        const getRemaining = (emp, task) => {
+            const now = new Date();
+            const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+            const totalTasks = daysInMonth * 2;
+            const activeMale = employees.filter(e => e.isActive && e.gender === 'nam').length;
+            const activeFemale = employees.filter(e => e.isActive && e.gender === 'nu').length;
+            let target = 0;
+            if (task === 'ERP' && emp.gender === 'nu' && activeFemale > 0) target = totalTasks / activeFemale;
+            else if (['GH1', 'GH2'].includes(task) && emp.gender === 'nam' && activeMale > 0) target = totalTasks / activeMale;
+            const saved = (savedTaskCounts[emp.id] && savedTaskCounts[emp.id][task.toLowerCase()]) || 0;
+            const temp = tempAssignedCounts[emp.id][task.toLowerCase()];
+            return target - (saved + temp);
+        };
+
+        const findAndAssign = (dayKey, period, task) => {
+            if (isSlotFilled(dayKey, period, task)) return;
+            const gender = task === 'ERP' ? 'nu' : 'nam';
+            const candidates = employees.filter(e => e.isActive && e.gender === gender);
+            
+            let eligible = candidates.filter(e => isEligibleForPeriod(e, dayKey, period));
+            if (eligible.length === 0) {
+                 eligible = candidates.filter(e => isEligibleForPeriodFallback(e, dayKey, period));
+            }
+            
+            if (eligible.length > 0) {
+                eligible.sort((a, b) => {
+                    const isWeekend = dayKey.startsWith('T7') || dayKey.startsWith('CN');
+                    const lastWeekendTasks = scheduleState.lastWeekendTasks || {};
+
+                    // 1. Rule Luân phiên cho ngày cuối tuần đối với GH1 / GH2
+                    if (isWeekend && ['GH1', 'GH2'].includes(task)) {
+                        const getAltScore = (empId) => {
+                            const lastTask = lastWeekendTasks[empId];
+                            if (!lastTask) return 1; // Chưa có lịch sử: trung lập (Điểm 1)
+                            if (task === 'GH1' && lastTask === 'GH2') return 2; // Đúng rule luân phiên: ưu tiên cao nhất (Điểm 2)
+                            if (task === 'GH2' && lastTask === 'GH1') return 2; // Đúng rule luân phiên: ưu tiên cao nhất (Điểm 2)
+                            return 0; // Bị trùng lặp: ưu tiên thấp nhất (Điểm 0)
+                        };
+                        const scoreA = getAltScore(a.id);
+                        const scoreB = getAltScore(b.id);
+                        if (scoreA !== scoreB) {
+                            return scoreB - scoreA;
+                        }
+                    }
+
+                    // 2. Cơ chế Dự phòng & Công bằng: Ưu tiên người làm Giao Hàng ít nhất trong lịch sử (GH1 + GH2)
+                    if (['GH1', 'GH2'].includes(task)) {
+                        const getDeliveryHistory = (emp) => {
+                            const saved = savedTaskCounts[emp.id] || { gh1: 0, gh2: 0 };
+                            const temp = tempAssignedCounts[emp.id] || { gh1: 0, gh2: 0 };
+                            return (saved.gh1 + saved.gh2) + (temp.gh1 + temp.gh2);
+                        };
+                        const histA = getDeliveryHistory(a);
+                        const histB = getDeliveryHistory(b);
+                        if (histA !== histB) {
+                            return histA - histB;
+                        }
+                    }
+
+                    if (['GH1', 'GH2'].includes(task)) {
+                        const remainingCombinedA = getRemaining(a, 'GH1') + getRemaining(a, 'GH2');
+                        const remainingCombinedB = getRemaining(b, 'GH1') + getRemaining(b, 'GH2');
+                        const combinedDiff = remainingCombinedB - remainingCombinedA;
+                        if (combinedDiff !== 0) return combinedDiff;
+                    }
+
+                    const remainingDiff = getRemaining(b, task) - getRemaining(a, task);
+                    if (remainingDiff !== 0) return remainingDiff;
+
+                    const tempTasksThisTypeA = tempAssignedCounts[a.id][task.toLowerCase()];
+                    const tempTasksThisTypeB = tempAssignedCounts[b.id][task.toLowerCase()];
+                    const thisTypeDiff = tempTasksThisTypeA - tempTasksThisTypeB;
+                    if (thisTypeDiff !== 0) return thisTypeDiff;
+
+                    if (task === 'GH1' || task === 'GH2') {
+                        const tempTotalTasksA = tempAssignedCounts[a.id].gh1 + tempAssignedCounts[a.id].gh2;
+                        const tempTotalTasksB = tempAssignedCounts[b.id].gh1 + tempAssignedCounts[b.id].gh2;
+                        return tempTotalTasksA - tempTotalTasksB;
+                    }
+
+                    return 0;
+                });
+                const empToAssign = eligible[0];
+                assignTaskToPeriod(empToAssign, dayKey, period, task);
+                tempAssignedCounts[empToAssign.id][task.toLowerCase()]++;
+                return empToAssign.id;
+            }
+            return null;
+        };
+
+        const assignTaskToPeriod = (emp, dayKey, period, task) => {
+            const periodShifts = period === 'Sang' ? CA_SANG : CA_CHIEU;
+            const dayInfo = dateHeaders.find(d => d.name === dayKey);
+            if (!dayInfo) return;
+            const dayStartIndex = dateHeaders.slice(0, dateHeaders.indexOf(dayInfo)).reduce((acc, d) => acc + d.span, 0);
+            for (let i = 0; i < dayInfo.span; i++) {
+                const currentShiftIndex = dayStartIndex + i;
+                const currentShiftName = headerLine2[staticHeaderCount + currentShiftIndex];
+                if (periodShifts.includes(currentShiftName)) {
+                    updateStateForCell(emp, currentShiftIndex, task);
+                }
+            }
+        };
+
+        const isSlotFilled = (dayKey, period, task) => {
+             for (const emp of employees) {
+                if (scheduleState.singleCellTaskMap[emp.id]?.[dayKey]) {
+                    const dayTasks = scheduleState.singleCellTaskMap[emp.id][dayKey];
+                    const periodShifts = period === 'Sang' ? CA_SANG : CA_CHIEU;
+                    for (const shift of periodShifts) {
+                        if (dayTasks[shift] === task) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        dateHeaders.forEach(day => {
+            ['Sang', 'Chieu'].forEach(period => findAndAssign(day.name, period, 'ERP'));
+        });
+
+        const weekendDays = dateHeaders.filter(d => d.name.startsWith('T7') || d.name.startsWith('CN'));
+        const weekDays = dateHeaders.filter(d => !weekendDays.includes(d));
+
+        let assignedOnWeekend = new Set();
+        weekendDays.forEach(day => {
+            ['Sang', 'Chieu'].forEach(period => {
+                ['GH1', 'GH2'].forEach(task => {
+                    const assignedId = findAndAssign(day.name, period, task);
+                    if(assignedId) assignedOnWeekend.add(assignedId);
+                });
+            });
+        });
+
+        weekDays.forEach(day => {
+            ['Sang', 'Chieu'].forEach(period => {
+                ['GH1', 'GH2'].forEach(task => findAndAssign(day.name, period, task));
+            });
+        });
+        
+        dateHeaders.forEach(day => {
+             ['Sang', 'Chieu'].forEach(period => {
+                ['GH1', 'GH2'].forEach(task => findAndAssign(day.name, period, task));
+            });
+        });
+
+        renderAllFromState();
+        showToast("Đã tự động phân chia các nhiệm vụ còn trống!", true);
+    }
+
+    // --- EVENT LISTENERS --- //
+    excelUploadInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        fileNameDisplay.textContent = file.name;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            try {
+                const workbook = XLSX.read(new Uint8Array(event.target.result), {type: 'array'});
+                const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
+                
+                const oldState = scheduleState; 
+                const newState = processAndBuildState(jsonData); 
+
+                if (oldState && oldState.employees) {
+                    newState.savedTaskCounts = oldState.savedTaskCounts || {};
+                    newState.employees.forEach(newEmp => {
+                        const oldEmp = oldState.employees.find(e => e.id == newEmp.id);
+                        if (oldEmp) {
+                            newEmp.gender = oldEmp.gender;
+                            newEmp.isActive = oldEmp.isActive;
+                        }
+                    });
+                }
+                
+                scheduleState = newState;
+
+                renderAllFromState();
+                sections.forEach(s => s.classList.remove('hidden'));
+                document.querySelectorAll('.screenshot-btn').forEach(b => b.classList.remove('hidden'));
+                showToast("Tải và hiển thị file thành công!", true);
+                sections[0].scrollIntoView({ behavior: 'smooth' });
+            } catch (error) {
+                console.error("Lỗi khi xử lý file:", error);
+                showToast(`Lỗi xử lý file: ${error.message}`, false);
+            }
+        };
+        reader.readAsArrayBuffer(file);
+        e.target.value = '';
+    });
+
+    mainScheduleContainer.addEventListener('click', (e) => {
+        const dayHeader = e.target.closest('.day-header');
+        if (dayHeader) {
+            selectAndFocusDay(dayHeader.dataset.daykey);
+        }
+    });
+    
+    mainScheduleContainer.addEventListener('change', (e) => {
+        if (e.target.classList.contains('aux-edit-select')) {
+            handleAuxEdit(e);
+        } else if (e.target.classList.contains('single-cell-select')) {
+            handleSingleCellChange(e);
+        }
+    });
+    
+    taskSummaryContainer.addEventListener('change', (e) => {
+        if (e.target.classList.contains('emp-prop-change')) handleUpdateEmployeeProperty(e);
+    });
+
+    autoAssignBtn.addEventListener('click', autoAssignTasks);
+    
+    clearTasksBtn.addEventListener('click', () => {
+        if (!scheduleState) return showToast("Chưa có dữ liệu.", false);
+
+        Object.values(scheduleState.employees).forEach(emp => {
+            if (scheduleState.singleCellTaskMap[emp.id]) {
+                scheduleState.singleCellTaskMap[emp.id] = {};
+            }
+        });
+
+        renderAllFromState();
+        showToast("Đã xóa tất cả nhiệm vụ trong tuần.", true);
+    });
+
+    updateStatsBtn.addEventListener('click', () => {
+        if (!scheduleState) return showToast("Chưa có dữ liệu.", false);
+        
+        savedTaskCountsHistory.push(JSON.parse(JSON.stringify({
+            savedTaskCounts: scheduleState.savedTaskCounts || {},
+            lastWeekendTasks: scheduleState.lastWeekendTasks || {}
+        })));
+        recalculateKpi(scheduleState);
+
+        // Lưu lịch sử làm việc cuối tuần này trước khi cập nhật thống kê tuần mới
+        const weekendDays = scheduleState.dateHeaders.filter(d => d.name.startsWith('T7') || d.name.startsWith('CN'));
+        if (!scheduleState.lastWeekendTasks) {
+            scheduleState.lastWeekendTasks = {};
+        }
+
+        scheduleState.employees.forEach(emp => {
+            let workedGH1 = false;
+            let workedGH2 = false;
+            
+            weekendDays.forEach(day => {
+                if (scheduleState.singleCellTaskMap[emp.id]?.[day.name]) {
+                    Object.values(scheduleState.singleCellTaskMap[emp.id][day.name]).forEach(task => {
+                        if (task === 'GH1') workedGH1 = true;
+                        if (task === 'GH2') workedGH2 = true;
+                    });
+                }
+            });
+            
+            if (workedGH1 && !workedGH2) {
+                scheduleState.lastWeekendTasks[emp.id] = 'GH1';
+            } else if (workedGH2 && !workedGH1) {
+                scheduleState.lastWeekendTasks[emp.id] = 'GH2';
+            } else if (workedGH1 && workedGH2) {
+                scheduleState.lastWeekendTasks[emp.id] = 'GH1';
+            } else {
+                scheduleState.lastWeekendTasks[emp.id] = null;
+            }
+        });
+
+        scheduleState.employees.forEach(emp => {
+            if (!scheduleState.savedTaskCounts) scheduleState.savedTaskCounts = {};
+            if (!scheduleState.savedTaskCounts[emp.id]) {
+                scheduleState.savedTaskCounts[emp.id] = { gh1: 0, gh2: 0, erp: 0 };
+            }
+            scheduleState.savedTaskCounts[emp.id].gh1 += emp.kpi.gh1;
+            scheduleState.savedTaskCounts[emp.id].gh2 += emp.kpi.gh2;
+            scheduleState.savedTaskCounts[emp.id].erp += emp.kpi.erp;
+        });
+        
+        undoHistoryBtn.disabled = false;
+        renderTaskSummaryTable();
+        saveStateToLocalStorage();
+        showToast("Đã cộng dồn lịch sử tuần và cập nhật Bảng 4!", true);
+    });
+
+    clearHistoryBtn.addEventListener('click', () => {
+        if (!scheduleState) return;
+        savedTaskCountsHistory.push(JSON.parse(JSON.stringify({
+            savedTaskCounts: scheduleState.savedTaskCounts || {},
+            lastWeekendTasks: scheduleState.lastWeekendTasks || {}
+        })));
+        scheduleState.savedTaskCounts = {};
+        scheduleState.lastWeekendTasks = {};
+        undoHistoryBtn.disabled = false;
+        renderTaskSummaryTable();
+        saveStateToLocalStorage();
+        showToast("Đã xóa lịch sử đã lưu.", true);
+    });
+
+    undoHistoryBtn.addEventListener('click', () => {
+        if (savedTaskCountsHistory.length === 0) {
+            showToast("Không có thao tác nào để hoàn tác.", false);
+            return;
+        }
+        const popped = savedTaskCountsHistory.pop();
+        if (popped && popped.savedTaskCounts) {
+            scheduleState.savedTaskCounts = popped.savedTaskCounts;
+            scheduleState.lastWeekendTasks = popped.lastWeekendTasks || {};
+        } else {
+            scheduleState.savedTaskCounts = popped;
+        }
+        renderTaskSummaryTable();
+        saveStateToLocalStorage();
+        showToast("Đã hoàn tác thao tác cuối cùng.", true);
+        if (savedTaskCountsHistory.length === 0) {
+            undoHistoryBtn.disabled = true;
+        }
+    });
+
+    document.body.addEventListener('click', (e) => {
+        if (e.target.classList.contains('screenshot-btn')) {
+            const targetId = e.target.dataset.target;
+            const elementToCapture = document.getElementById(targetId);
+            if (elementToCapture) {
+                showToast("Đang chụp ảnh...", true);
+                html2canvas(elementToCapture, { scale: 1.5, useCORS: true }).then(canvas => {
+                    const link = document.createElement('a');
+                    link.download = `LichPhanCa_${targetId}_${new Date().toISOString().slice(0,10)}.png`;
+                    link.href = canvas.toDataURL("image/png");
+                    link.click();
+                    showToast("Đã tải ảnh về thành công!", true);
+                }).catch(err => {
+                    console.error("Lỗi chụp ảnh:", err);
+                    showToast("Không thể chụp ảnh.", false);
+                });
+            }
+        }
+    });
+    
+    // Load URL cấu hình từ localStorage
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzMb0pL7IdBuaz39kqIvMGrW8W3jrO2zBsVDg3KXonZz21ZqEj4XnwpsiSSXsPSG4TG/exec';
+    const savedGasUrl = localStorage.getItem('dmx_gas_web_app_url') || DEFAULT_GAS_URL;
+    if (gasWebAppUrlInput) {
+        gasWebAppUrlInput.value = savedGasUrl;
+        gasWebAppUrlInput.addEventListener('change', () => {
+            localStorage.setItem('dmx_gas_web_app_url', gasWebAppUrlInput.value.trim());
+        });
+    }
+
+    exportWeeklyReviewBtn.addEventListener('click', () => {
+        if (!scheduleState) return showToast("Chưa có dữ liệu để xuất.", false);
+        const dataForExcel = [['Thứ', 'Nhận xét']];
+        scheduleState.dateHeaders.forEach(dayHeader => {
+            const summaryData = getDailySummaryData(dayHeader.name);
+            if (summaryData) {
+                const { workersSang, workersChieu, workersOff } = summaryData;
+                const reviewString = `Ca Sáng (${workersSang.size} NV): ${[...workersSang].join(', ') || 'Không có'} ; Ca Chiều (${workersChieu.size} NV): ${[...workersChieu].join(', ') || 'Không có'} ; Nghỉ (${workersOff.size} NV): ${[...workersOff].join(', ') || 'Không có'}`;
+                dataForExcel.push([dayHeader.name, reviewString]);
+            }
+        });
+        try {
+            const worksheet = XLSX.utils.aoa_to_sheet(dataForExcel);
+            worksheet['!cols'] = [{ wch: 20 }, { wch: 150 }];
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, 'NhanXetTuan');
+            XLSX.writeFile(workbook, 'LichNhanXetTuan.xlsx');
+            showToast("Xuất file nhận xét tuần thành công!", true);
+        } catch (error) {
+            console.error("Lỗi khi xuất Excel: ", error);
+            showToast("Có lỗi xảy ra khi tạo file Excel.", false);
+        }
+    });
+
+    if (pushWeeklySheetBtn) {
+        pushWeeklySheetBtn.addEventListener('click', async () => {
+            if (!scheduleState) return showToast("Chưa có dữ liệu lịch phân ca.", false);
+            const url = (gasWebAppUrlInput ? gasWebAppUrlInput.value.trim() : '') || localStorage.getItem('dmx_gas_web_app_url') || DEFAULT_GAS_URL;
+            if (!url) {
+                alert("Vui lòng cấu hình URL Apps Script Web App trước khi thực hiện Push dữ liệu.");
+                if (gasWebAppUrlInput) gasWebAppUrlInput.focus();
+                return;
+            }
+            if (!url.includes('script.google.com')) {
+                alert("⚠️ Bạn đang dán link Google Sheet trực tiếp!\n\nVui lòng nhập đúng URL của Web App sau khi Deploy (triển khai) trong Google Apps Script (đường dẫn bắt đầu bằng https://script.google.com/macros/s/.../exec)!");
+                if (gasWebAppUrlInput) gasWebAppUrlInput.focus();
+                return;
+            }
+
+            const values = []; // Mảng 2 chiều dọc chứa nhận xét 7 ngày
+            scheduleState.dateHeaders.forEach(dayHeader => {
+                const summaryData = getDailySummaryData(dayHeader.name);
+                if (summaryData) {
+                    const { workersSang, workersChieu, workersOff } = summaryData;
+                    const reviewString = `Ca Sáng (${workersSang.size} NV): ${[...workersSang].join(', ') || 'Không có'} ; Ca Chiều (${workersChieu.size} NV): ${[...workersChieu].join(', ') || 'Không có'} ; Nghỉ (${workersOff.size} NV): ${[...workersOff].join(', ') || 'Không có'}`;
+                    values.push([reviewString]);
+                } else {
+                    values.push([""]);
+                }
+            });
+
+            if (values.length === 0) {
+                return showToast("Không tìm thấy dữ liệu nhận xét để đẩy lên.", false);
+            }
+
+            pushWeeklySheetBtn.disabled = true;
+            pushWeeklySheetBtn.innerText = "⏳ Đang Push...";
+            showToast("Đang thực hiện đẩy dữ liệu lên Google Sheets...", true);
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain' },
+                    body: JSON.stringify({
+                        sheetName: "schedules",
+                        range: "C2:C8",
+                        values: values
+                    })
+                });
+                const result = await response.json();
+                if (result.success) {
+                    showToast("✅ Đã push nhận xét phân ca vào ô C2-C8 thành công!", true);
+                } else {
+                    showToast("❌ Lỗi: " + (result.error || "Không rõ nguyên nhân"), false);
+                }
+            } catch (err) {
+                console.error("Lỗi khi kết nối GAS Web App:", err);
+                showToast("❌ Lỗi kết nối Apps Script Web App.", false);
+            } finally {
+                pushWeeklySheetBtn.disabled = false;
+                pushWeeklySheetBtn.innerText = "🚀 Push Lên Sheet";
+            }
+        });
+    }
+
+    importAuxInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file || !scheduleState) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            try {
+                const lines = event.target.result.split('\n').slice(1);
+                lines.forEach(line => {
+                    const [day, period, task, worker] = line.split(',').map(s => s.trim());
+                    if(day && period && task && worker) {
+                         const idMatch = worker.match(/\((\d+)\)$/) || worker.match(/mã:\s*(\d+)/i) || worker.match(/-(\d+)$/);
+                         const searchId = idMatch ? idMatch[1] : null;
+                         const employee = scheduleState.employees.find(e => {
+                             if (searchId) return e.id == searchId;
+                             return e.id == worker || getEmployeeDisplayName(e, scheduleState.employees) === worker || abbreviateName(e.hoTen) === worker || e.hoTen === worker || e.ten === worker;
+                         });
+                         if (employee) {
+                             handleAuxEdit({ target: { dataset: { daykey: day, period: period, task: task }, value: employee.id } });
+                         }
+                    }
+                });
+                renderAllFromState();
+                showToast("Nhập dữ liệu phụ trợ (CSV) thành công!");
+            } catch (error) {
+                 showToast("Lỗi khi nhập file CSV.", false);
+            }
+        };
+        reader.readAsText(file);
+        e.target.value = ''; 
+    });
+
+    exportScheduleCsvBtn.addEventListener('click', () => {
+        if (!scheduleState) return showToast("Chưa có dữ liệu.", false);
+        let csvContent = "empId,shiftIndex,value\n";
+        const { employees, dateHeaders, headerLine2, staticHeaderCount, singleCellTaskMap } = scheduleState;
+        employees.forEach(emp => {
+            emp.shifts.forEach((shiftValue, shiftIndex) => {
+                let dayName = '', shiftName = '', cumulativeSpan = 0;
+                for(const day of dateHeaders) {
+                    if (shiftIndex < cumulativeSpan + day.span) {
+                        dayName = day.name;
+                        shiftName = headerLine2[staticHeaderCount + shiftIndex];
+                        break;
+                    }
+                    cumulativeSpan += day.span;
+                }
+                const task = singleCellTaskMap[emp.id]?.[dayName]?.[shiftName];
+                let value = 'off';
+                if (String(shiftValue || '').trim()) {
+                    value = task || 'work';
+                }
+                csvContent += `${emp.id},${shiftIndex},${value}\n`;
+            });
+        });
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8,' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.setAttribute("href", url);
+        link.setAttribute("download", "schedule_data.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast("Đã xuất lịch ra CSV.", true);
+    });
+    
+    exportTaskCsvBtn.addEventListener('click', () => {
+        if (!scheduleState) return showToast("Chưa có dữ liệu.", false);
+        let csvContent = "day,period,task,worker\n";
+        const { singleCellTaskMap, CA_SANG, CA_CHIEU } = scheduleState;
+        
+        const tasksByPeriod = {}; 
+
+        Object.entries(singleCellTaskMap).forEach(([workerId, dayTasks]) => {
+            const emp = scheduleState.employees.find(e => e.id == workerId);
+            if (!emp) return;
+            const workerDisplay = getEmployeeDisplayName(emp, scheduleState.employees);
+            
+            Object.entries(dayTasks).forEach(([dayKey, shiftTasks]) => {
+                Object.entries(shiftTasks).forEach(([shiftName, task]) => {
+                    if (['GH1', 'GH2', 'ERP'].includes(task)) {
+                        let period = '';
+                        if (CA_SANG.includes(shiftName)) period = 'Sang';
+                        if (CA_CHIEU.includes(shiftName)) period = 'Chieu';
+                        if (period) {
+                            const uniqueKey = `${dayKey}-${period}-${task}`;
+                            tasksByPeriod[uniqueKey] = workerDisplay;
+                        }
+                    }
+                });
+            });
+        });
+        
+        const sortedKeys = Object.keys(tasksByPeriod).sort();
+        sortedKeys.forEach(key => {
+             const [day, period, task] = key.split('-');
+             const worker = tasksByPeriod[key];
+             csvContent += `${day},${period},${task},${worker}\n`;
+        });
+        
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8,' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.setAttribute("href", url);
+        link.setAttribute("download", "task_schedule.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast("Đã xuất lịch nhiệm vụ ra CSV.", true);
+    });
+
+    importScheduleCsvInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file || !scheduleState) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            try {
+                const lines = event.target.result.split('\n').slice(1);
+                lines.forEach(line => {
+                    const parts = line.split(',');
+                    if (parts.length < 3) return;
+                    const empId = parts[0].trim();
+                    const shiftIndex = parseInt(parts[1].trim(), 10);
+                    const value = parts[2].trim();
+                    
+                    const employee = scheduleState.employees.find(emp => emp.id == empId);
+                    if (employee && !isNaN(shiftIndex)) {
+                        updateStateForCell(employee, shiftIndex, value);
+                    }
+                });
+                renderAllFromState();
+                showToast("Nhập lịch từ CSV thành công!", true);
+            } catch (error) {
+                 showToast("Lỗi khi nhập file CSV lịch.", false);
+                 console.error(error);
+            }
+        };
+        reader.readAsText(file);
+        e.target.value = ''; 
+    });
+
+    exportAllDataBtn.addEventListener('click', () => {
+        if (!scheduleState) return showToast("Chưa có dữ liệu để xuất.", false);
+        try {
+            const blob = new Blob([JSON.stringify(scheduleState, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'dmx_schedule_backup.json');
+            link.click();
+            URL.revokeObjectURL(url);
+            link.remove();
+            showToast("Đã xuất toàn bộ dữ liệu ra file JSON thành công!", true);
+        } catch (error) {
+            console.error("Lỗi khi xuất JSON:", error);
+            showToast("Có lỗi xảy ra khi xuất file JSON.", false);
+        }
+    });
+
+    importAllDataInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            try {
+                const importedState = JSON.parse(event.target.result);
+                if (importedState && importedState.employees && importedState.dateHeaders) {
+                    scheduleState = importedState;
+                    renderAllFromState(true); 
+                    sections.forEach(s => s.classList.remove('hidden'));
+                    document.querySelectorAll('.screenshot-btn').forEach(b => b.classList.remove('hidden'));
+                    showToast("Đã nhập toàn bộ dữ liệu thành công!", true);
+                } else {
+                    throw new Error("Tệp JSON không có cấu trúc hợp lệ.");
+                }
+            } catch (error) {
+                showToast(`Lỗi khi nhập tệp JSON: ${error.message}`, false);
+                console.error(error);
+            }
+        };
+        reader.readAsText(file);
+        e.target.value = ''; 
+    });
+
+    initializeData();
+});
+</script>
+
+</body>
+</html>
